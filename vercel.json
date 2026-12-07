@@ -1,0 +1,8 @@
+{
+  "redirects": [
+    { "source": "/ines", "destination": "/Ines-Hadjhacene-Charlie-Andreota.pdf", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/Ines-Hadjhacene-Charlie-Andreota.pdf", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] }
+  ]
+}
