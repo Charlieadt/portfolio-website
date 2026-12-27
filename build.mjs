@@ -8,25 +8,33 @@ import sharp from 'sharp';
 
 const URL_SITE = 'https://www.charlieandreota.com';
 const INFO = { name: 'Charlie Andreota', social: '@charlieant', instagram: 'https://www.instagram.com/charlieant/', email: 'hello@charlieandreota.com' };
-const WIDTHS = [600, 1000, 1600];
+const PAGES = {
+  cover: { url: '/', title: 'Charlie Andreota, photographe argentique à Paris',
+    description: 'Charlie Andreota, photographe argentique à Paris. Portraits et images de mode sur pellicule.' },
+  index: { url: '/photographies', title: 'Portraits et mode à l\'argentique, Charlie Andreota',
+    description: 'Portraits et images de mode photographiés sur pellicule, à Paris et à Marseille.' },
+};
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/site', { recursive: true });
+await mkdir('dist/photos');
 for (const f of ['tokens', 'fonts', 'img', 'part3', 'admin.html', 'photos.json', 'Giles.pdf', 'Ines-Hadjhacene-Charlie-Andreota.pdf']) {
   if (existsSync(f)) await cp(f, `dist/${f}`, { recursive: true });
 }
 
-/* Photos : l'original reste tel quel, avec des tailles WebP plus légères selon l'écran. */
+/* Photos : l'original est copié tel quel sous un nom lisible, sans toucher à sa qualité ni à sa taille.
+   Une photo ajoutée depuis admin.html sans entrée dans photos-textes.json reçoit un texte général. */
+const textes = JSON.parse(await readFile('photos-textes.json', 'utf8'));
 const photos = await Promise.all(JSON.parse(await readFile('photos.json', 'utf8')).filter((p) => existsSync(p)).map(async (path) => {
   const { width, height } = await sharp(path).metadata();
-  const base = `/${path.replace(/\.\w+$/, '')}`;
-  await Promise.all(WIDTHS.map((w) => sharp(path).resize({ width: w, withoutEnlargement: true }).webp({ quality: 90 }).toFile(`dist${base}-${w}.webp`)));
+  const ext = path.match(/\.\w+$/)[0];
+  const { slug, alt } = textes[path] ?? { slug: `photographie-argentique-${path.split('/').pop().replace(ext, '')}`, alt: `Photographie argentique de ${INFO.name}` };
+  const base = `/photos/${slug}`;
+  await cp(path, `dist${base}${ext}`);
   return {
-    src: `/${path}`, width, height,
-    srcSet: WIDTHS.map((w) => `${base}-${w}.webp ${Math.min(w, width)}w`).join(', '),
-    /* 86 % de la hauteur d'écran : la même taille sert à l'accueil et à l'agrandissement, déjà en cache. */
-    fitSizes: `min(86vw, ${(86 * width / height).toFixed(1)}vh)`,
+    src: `${base}${ext}`, alt, width, height,
   };
 }));
 
@@ -41,27 +49,44 @@ for (const pkg of ['react', 'react-dom']) await cp(`node_modules/${pkg}/umd/${pk
 /* Un seul fichier de style au lieu de six à la suite. */
 const css = [];
 for (const f of ['fonts', 'colors', 'typography', 'spacing', 'base']) css.push(await readFile(`tokens/${f}.css`, 'utf8'));
-css.push((await readFile('index.html', 'utf8')).match(/<style>([\s\S]*?)<\/style>/)[1], '.plain:hover{opacity:1}');
+css.push((await readFile('index.html', 'utf8')).match(/<style>([\s\S]*?)<\/style>/)[1], '.plain:hover{opacity:1}',
+  /* le texte descriptif ne doit pas apparaître pendant le chargement d'une photo */ 'img{color:transparent}');
 await writeFile('dist/site/all.css', css.join('\n').replaceAll("'../fonts/", "'/fonts/"));
 
-const page = (url, view) => {
+const person = { '@type': 'Person', '@id': `${URL_SITE}/#charlie`, name: INFO.name, jobTitle: 'Photographe', url: `${URL_SITE}/`,
+  email: INFO.email, sameAs: [INFO.instagram], knowsAbout: ['Photographie argentique', 'Portrait', 'Photographie de mode'],
+  workLocation: { '@type': 'City', name: 'Paris' } };
+const website = { '@type': 'WebSite', '@id': `${URL_SITE}/#site`, name: INFO.name, url: `${URL_SITE}/`, inLanguage: 'fr', publisher: { '@id': person['@id'] } };
+const gallery = { '@type': 'ImageGallery', name: PAGES.index.title, url: `${URL_SITE}${PAGES.index.url}`, author: { '@id': person['@id'] },
+  image: photos.map((p) => ({ '@type': 'ImageObject', contentUrl: URL_SITE + p.src, name: p.alt, width: p.width, height: p.height,
+    creator: { '@id': person['@id'] }, creditText: INFO.name, copyrightNotice: `© ${INFO.name}` })) };
+
+const page = (view) => {
+  const { url, title, description } = PAGES[view];
   const SITE = { ...INFO, view, photos };
   const ctx = vm.createContext({ React, SITE: { ...SITE, prerender: true } });
   vm.runInContext(`(()=>{${app}\n})()`, ctx);
-  const person = { '@context': 'https://schema.org', '@type': 'Person', name: INFO.name, url: `${URL_SITE}/`, email: INFO.email, sameAs: [INFO.instagram] };
+  const graph = { '@context': 'https://schema.org', '@graph': view === 'index' ? [person, website, gallery] : [person, website] };
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${INFO.name}</title>
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${URL_SITE}${url}">
 <meta name="robots" content="max-image-preview:large">
-<meta property="og:title" content="${INFO.name}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${INFO.name}">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${URL_SITE}${url}">
 <meta property="og:image" content="${URL_SITE}${photos[0].src}">
+<meta property="og:image:alt" content="${esc(photos[0].alt)}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/site/all.css">
-<script type="application/ld+json">${json(person)}</script>
+<script type="application/ld+json">${json(graph)}</script>
 </head>
 <body>
 <div id="root">${renderToString(React.createElement(ctx.App))}</div>
@@ -73,9 +98,9 @@ const page = (url, view) => {
 </html>
 `;
 };
-await writeFile('dist/index.html', page('/', 'cover'));
+await writeFile('dist/index.html', page('cover'));
 await mkdir('dist/photographies');
-await writeFile('dist/photographies/index.html', page('/photographies', 'index'));
+await writeFile('dist/photographies/index.html', page('index'));
 
 const images = photos.map((p) => `<image:image><image:loc>${URL_SITE}${p.src}</image:loc></image:image>`).join('');
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>

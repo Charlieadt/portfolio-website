@@ -28,7 +28,7 @@ const AUTOPLAY_MS = 700;
 const SITE = globalThis.SITE;
 const PATHS = { cover: '/', index: '/photographies' };
 const viewFromUrl = () => (location.pathname.startsWith(PATHS.index) ? 'index' : 'cover');
-const imgProps = (p) => ({ src: p.src, srcSet: p.srcSet, alt: '' });
+const imgProps = (p) => ({ src: p.src, alt: p.alt });
 
 /* ---- wordmark: centred at the very top -------------------- */
 const wordStyle = {
@@ -95,13 +95,12 @@ function Cover({ ids, index, setIndex, onOpen }) {
 
   return (
     <div style={coverStyles.wrap}>
-      <a href={PATHS.index} className="plain" style={{ ...coverStyles.box, display: 'block' }}
+      <a href={PATHS.index} aria-label="Voir les photographies" className="plain" style={{ ...coverStyles.box, display: 'block' }}
         onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(); }}>
         {ids.map((p, i) => (
           <img
             key={p.src}
             {...imgProps(p)}
-            sizes={p.fitSizes}
             draggable={false}
             style={{
               position: 'absolute', inset: 0,
@@ -137,7 +136,7 @@ function IndexGrid({ ids, openAt }) {
         {ids.map((id, i) => (
           <figure key={id.src} style={{ ...indexStyles.fig, marginTop: (STAGGER[i % STAGGER.length]) + 'px' }}>
             <div style={indexStyles.frame} onClick={(e) => openAt(i, e.currentTarget.firstChild.getBoundingClientRect())}>
-              <img data-lb-idx={i} {...imgProps(id)} sizes="(max-width: 860px) 88vw, (max-width: 1300px) 42vw, 28vw" width={id.width} height={id.height} draggable={false} loading="lazy" decoding="async" fetchPriority={i < 4 ? 'high' : 'low'} style={indexStyles.img} />
+              <img data-lb-idx={i} {...imgProps(id)} width={id.width} height={id.height} draggable={false} loading="lazy" decoding="async" fetchPriority={i < 4 ? 'high' : 'low'} style={indexStyles.img} />
             </div>
           </figure>
         ))}
@@ -243,7 +242,7 @@ function Lightbox({ ids, index, setIndex, onClose, origin }) {
   return (
     <>
       <div style={{ ...lbStyles.scrim, opacity: closing ? 0 : 1 }}></div>
-      <img ref={imgRef} {...imgProps(ids[index])} sizes={ids[index].fitSizes} draggable={false}
+      <img ref={imgRef} {...imgProps(ids[index])} draggable={false}
         onLoad={(e) => { const n = e.target; if (n.naturalHeight) setAspect(n.naturalWidth / n.naturalHeight); }}
         style={{ position: 'fixed', zIndex: 101, left: t.x, top: t.y, width: t.w, height: t.h,
           objectFit: 'contain', transformOrigin: 'top left', display: 'block',
@@ -285,7 +284,7 @@ function App() {
       if (stop || i >= photos.length) return;
       const im = new Image(); im.decoding = 'async';
       im.onload = im.onerror = () => { i++; next(); };
-      im.sizes = photos[i].fitSizes; im.srcset = photos[i].srcSet; im.src = photos[i].src;
+      im.src = photos[i].src;
     };
     next();
     return () => { stop = true; };
