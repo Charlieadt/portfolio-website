@@ -23,7 +23,7 @@ const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/site', { recursive: true });
 await mkdir('dist/photos');
-for (const f of ['tokens', 'fonts', 'img', 'part3', 'admin.html', 'photos.json', 'Ines-Hadjhacene-Charlie-Andreota.pdf']) {
+for (const f of ['icons', 'tokens', 'fonts', 'img', 'part3', 'admin.html', 'photos.json', 'Ines-Hadjhacene-Charlie-Andreota.pdf']) {
   if (existsSync(f)) await cp(f, `dist/${f}`, { recursive: true });
 }
 
@@ -93,6 +93,9 @@ const page = (view) => {
 <meta property="og:image" content="${URL_SITE}${photos[0].src}">
 <meta property="og:image:alt" content="${esc(photos[0].alt)}">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="/site/all.css">
 <script type="application/ld+json">${json(graph)}</script>
 </head>
@@ -120,5 +123,6 @@ await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <url><loc>${URL_SITE}/about</loc></url>
 </urlset>
 `);
+await cp('icons/favicon.ico', 'dist/favicon.ico');
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${URL_SITE}/sitemap.xml\n`);
 console.log(`3 pages, ${photos.length} photos`);
