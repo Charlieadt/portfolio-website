@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import sharp from 'sharp';
 
 const URL_SITE = 'https://www.charlieandreota.com';
-const INFO = { name: 'Charlie Andreota', social: '@charlieant', instagram: 'https://www.instagram.com/charlieant/', email: 'hello@charlieandreota.com' };
+const INFO = { name: 'Charlie Andreota', social: '@charlieadt', instagram: 'https://www.instagram.com/charlieadt/', email: 'hello@charlieandreota.com' };
 const PAGES = {
   cover: { url: '/', title: 'Charlie Andreota, photographe argentique à Paris',
     description: 'Charlie Andreota, photographe argentique à Paris. Portraits et images de mode sur pellicule.' },
@@ -20,7 +20,7 @@ const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/site', { recursive: true });
 await mkdir('dist/photos');
-for (const f of ['tokens', 'fonts', 'img', 'part3', 'admin.html', 'photos.json', 'Giles.pdf', 'Ines-Hadjhacene-Charlie-Andreota.pdf']) {
+for (const f of ['tokens', 'fonts', 'img', 'part3', 'admin.html', 'photos.json', 'Ines-Hadjhacene-Charlie-Andreota.pdf']) {
   if (existsSync(f)) await cp(f, `dist/${f}`, { recursive: true });
 }
 
