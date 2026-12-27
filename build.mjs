@@ -12,6 +12,8 @@ const BIO = 'Photographer and director currently based in Paris, working worldwi
 const PAGES = {
   cover: { url: '/', title: 'Charlie Andreota | Film Photographer & Director, Paris',
     description: 'Photographer and director based in Paris and worldwide. A quiet, intimate visual style utilizing darkroom prints and 16mm film.' },
+  about: { url: '/about', title: 'About Charlie Andreota | Photographer & Director, Paris',
+    description: 'Photographer and director currently based in Paris, working worldwide. Known for a quiet, intimate visual style utilizing darkroom prints and 16mm film.' },
   index: { url: '/photography', title: 'Film Photography, Portraits & Editorial | Charlie Andreota',
     description: 'Portraits, personal documentary and editorial work on film by Charlie Andreota, photographer and director based in Paris and worldwide.' },
 };
@@ -51,7 +53,10 @@ for (const pkg of ['react', 'react-dom']) await cp(`node_modules/${pkg}/umd/${pk
 const css = [];
 for (const f of ['fonts', 'colors', 'typography', 'spacing', 'base']) css.push(await readFile(`tokens/${f}.css`, 'utf8'));
 css.push((await readFile('index.html', 'utf8')).match(/<style>([\s\S]*?)<\/style>/)[1], '.plain:hover{opacity:1}',
-  /* le texte descriptif ne doit pas apparaître pendant le chargement d'une photo */ 'img{color:transparent}');
+  /* le texte descriptif ne doit pas apparaître pendant le chargement d'une photo */ 'img{color:transparent}',
+  /* About : aligné sous le nom, sauf sur téléphone où il se place entre les deux liens */
+  '@media (min-width:600px){.foot-about{position:absolute;left:50%;transform:translateX(-50%)}}',
+  '@media (max-width:350px){.foot{font-size:11px!important}}');
 await writeFile('dist/site/all.css', css.join('\n').replaceAll("'../fonts/", "'/fonts/"));
 
 const person = { '@type': 'Person', '@id': `${URL_SITE}/#charlie`, name: INFO.name, jobTitle: ['Photographer', 'Director'], description: BIO, url: `${URL_SITE}/`,
@@ -62,12 +67,14 @@ const gallery = { '@type': 'ImageGallery', name: PAGES.index.title, url: `${URL_
   image: photos.map((p) => ({ '@type': 'ImageObject', contentUrl: URL_SITE + p.src, name: p.alt, width: p.width, height: p.height,
     creator: { '@id': person['@id'] }, creditText: INFO.name, copyrightNotice: `© ${INFO.name}` })) };
 
+const extra = { index: [gallery], about: [{ '@type': 'ProfilePage', url: `${URL_SITE}${PAGES.about.url}`, mainEntity: { '@id': person['@id'] } }] };
+
 const page = (view) => {
   const { url, title, description } = PAGES[view];
-  const SITE = { ...INFO, view, photos };
+  const SITE = { ...INFO, bio: BIO, view, photos, titles: Object.fromEntries(Object.entries(PAGES).map(([k, p]) => [k, p.title])) };
   const ctx = vm.createContext({ React, SITE: { ...SITE, prerender: true } });
   vm.runInContext(`(()=>{${app}\n})()`, ctx);
-  const graph = { '@context': 'https://schema.org', '@graph': view === 'index' ? [person, website, gallery] : [person, website] };
+  const graph = { '@context': 'https://schema.org', '@graph': [person, website, ...(extra[view] ?? [])] };
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -102,13 +109,16 @@ const page = (view) => {
 await writeFile('dist/index.html', page('cover'));
 await mkdir('dist/photography');
 await writeFile('dist/photography/index.html', page('index'));
+await mkdir('dist/about');
+await writeFile('dist/about/index.html', page('about'));
 
 const images = photos.map((p) => `<image:image><image:loc>${URL_SITE}${p.src}</image:loc></image:image>`).join('');
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 <url><loc>${URL_SITE}/</loc></url>
 <url><loc>${URL_SITE}/photography</loc>${images}</url>
+<url><loc>${URL_SITE}/about</loc></url>
 </urlset>
 `);
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${URL_SITE}/sitemap.xml\n`);
-console.log(`2 pages, ${photos.length} photos`);
+console.log(`3 pages, ${photos.length} photos`);

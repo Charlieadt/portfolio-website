@@ -26,8 +26,8 @@ const AUTOPLAY_MS = 700;
 
 /* Photos, descriptions et page demandée : fournies par build.mjs. */
 const SITE = globalThis.SITE;
-const PATHS = { cover: '/', index: '/photography' };
-const viewFromUrl = () => (location.pathname.startsWith(PATHS.index) ? 'index' : 'cover');
+const PATHS = { cover: '/', index: '/photography', about: '/about' };
+const viewFromUrl = () => ['index', 'about'].find((v) => location.pathname.startsWith(PATHS[v])) || 'cover';
 const imgProps = (p) => ({ src: p.src, alt: p.alt });
 
 /* ---- wordmark: centred at the very top -------------------- */
@@ -54,20 +54,37 @@ function Wordmark({ go }) {
   );
 }
 
-/* ---- footer: Instagram (left) · email (right) ------------- */
+/* ---- footer: Instagram (left) · About · email (right) ----- */
 const footStyle = {
   position: 'fixed', left: 0, right: 0, bottom: 'var(--frame-y)', zIndex: 50,
   display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
   padding: '0 var(--frame-x)',
   fontSize: 'var(--text-sm)', color: 'var(--text-strong)',
 };
-function Footer() {
+function Footer({ go }) {
   return (
-    <div style={footStyle}>
+    <div className="foot" style={footStyle}>
       <a href={SITE.instagram} rel="me"
         style={{ textDecoration: 'underline', textUnderlineOffset: '3px' }}>{SITE.social}</a>
+      <a href={PATHS.about} className="foot-about"
+        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go('about'); }}>About</a>
       <a href={'mailto:' + SITE.email}>{SITE.email}</a>
     </div>
+  );
+}
+
+/* ---- about: the bio, centred ------------------------------ */
+const aboutStyles = {
+  page: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: 'calc(var(--frame-y) + 64px) var(--frame-x)' },
+  text: { maxWidth: '34em', margin: 0, fontSize: 'var(--text-base)', lineHeight: 'var(--leading-body)',
+    color: 'var(--text-strong)' },
+};
+function About() {
+  return (
+    <main style={aboutStyles.page}>
+      <p style={aboutStyles.text}>{SITE.bio}</p>
+    </main>
   );
 }
 
@@ -290,6 +307,9 @@ function App() {
     return () => { stop = true; };
   }, [photos]);
 
+  /* titre de l'onglet */
+  useEffect(() => { document.title = SITE.titles[view]; }, [view]);
+
   const go = (v) => { setLb({ open: false, i: 0, rect: null }); setView(v);
     if (location.pathname !== PATHS[v]) { history.pushState(null, '', PATHS[v]); window.scrollTo(0, 0); } };
 
@@ -305,7 +325,8 @@ function App() {
         <IndexGrid ids={PHOTO_IDS}
           openAt={(i, rect) => setLb({ open: true, i, rect })} />
       )}
-      <Footer />
+      {view === 'about' && <About />}
+      <Footer go={go} />
       {lb.open && (
         <Lightbox ids={PHOTO_IDS} index={lb.i}
           setIndex={(updater) => setLb((s) => ({ ...s, i: typeof updater === 'function' ? updater(s.i) : updater }))}
