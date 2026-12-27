@@ -95,7 +95,7 @@ function Cover({ ids, index, setIndex, onOpen }) {
 
   return (
     <div style={coverStyles.wrap}>
-      <a href={PATHS.index} aria-label="Voir les photographies" className="plain" style={{ ...coverStyles.box, display: 'block' }}
+      <a href={PATHS.index} aria-label="View the photographs" className="plain" style={{ ...coverStyles.box, display: 'block' }}
         onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(); }}>
         {ids.map((p, i) => (
           <img

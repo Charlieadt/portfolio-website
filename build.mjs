@@ -8,11 +8,12 @@ import sharp from 'sharp';
 
 const URL_SITE = 'https://www.charlieandreota.com';
 const INFO = { name: 'Charlie Andreota', social: '@charlieadt', instagram: 'https://www.instagram.com/charlieadt/', email: 'hello@charlieandreota.com' };
+const BIO = 'Photographer and director currently based in Paris, working worldwide. Known for a quiet, intimate visual style utilizing darkroom prints and 16mm film, he seamlessly blends personal documentary projects with high-profile commercial and editorial work.';
 const PAGES = {
-  cover: { url: '/', title: 'Charlie Andreota, photographe argentique à Paris',
-    description: 'Charlie Andreota, photographe argentique à Paris. Portraits et images de mode sur pellicule.' },
-  index: { url: '/photography', title: 'Portraits et mode à l\'argentique, Charlie Andreota',
-    description: 'Portraits et images de mode photographiés sur pellicule, à Paris et à Marseille.' },
+  cover: { url: '/', title: 'Charlie Andreota | Film Photographer & Director, Paris',
+    description: 'Photographer and director based in Paris and worldwide. A quiet, intimate visual style utilizing darkroom prints and 16mm film.' },
+  index: { url: '/photography', title: 'Film Photography, Portraits & Editorial | Charlie Andreota',
+    description: 'Portraits, personal documentary and editorial work on film by Charlie Andreota, photographer and director based in Paris and worldwide.' },
 };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
@@ -30,7 +31,7 @@ const textes = JSON.parse(await readFile('photos-textes.json', 'utf8'));
 const photos = await Promise.all(JSON.parse(await readFile('photos.json', 'utf8')).filter((p) => existsSync(p)).map(async (path) => {
   const { width, height } = await sharp(path).metadata();
   const ext = path.match(/\.\w+$/)[0];
-  const { slug, alt } = textes[path] ?? { slug: `photographie-argentique-${path.split('/').pop().replace(ext, '')}`, alt: `Photographie argentique de ${INFO.name}` };
+  const { slug, alt } = textes[path] ?? { slug: `film-photograph-${path.split('/').pop().replace(ext, '')}`, alt: `Film photograph by ${INFO.name}` };
   const base = `/photos/${slug}`;
   await cp(path, `dist${base}${ext}`);
   return {
@@ -53,10 +54,10 @@ css.push((await readFile('index.html', 'utf8')).match(/<style>([\s\S]*?)<\/style
   /* le texte descriptif ne doit pas apparaître pendant le chargement d'une photo */ 'img{color:transparent}');
 await writeFile('dist/site/all.css', css.join('\n').replaceAll("'../fonts/", "'/fonts/"));
 
-const person = { '@type': 'Person', '@id': `${URL_SITE}/#charlie`, name: INFO.name, jobTitle: 'Photographe', url: `${URL_SITE}/`,
-  email: INFO.email, sameAs: [INFO.instagram], knowsAbout: ['Photographie argentique', 'Portrait', 'Photographie de mode'],
+const person = { '@type': 'Person', '@id': `${URL_SITE}/#charlie`, name: INFO.name, jobTitle: ['Photographer', 'Director'], description: BIO, url: `${URL_SITE}/`,
+  email: INFO.email, sameAs: [INFO.instagram], knowsAbout: ['Film photography', '16mm film', 'Darkroom printing', 'Portrait photography', 'Documentary photography', 'Editorial photography', 'Commercial photography'],
   workLocation: { '@type': 'City', name: 'Paris' } };
-const website = { '@type': 'WebSite', '@id': `${URL_SITE}/#site`, name: INFO.name, url: `${URL_SITE}/`, inLanguage: 'fr', publisher: { '@id': person['@id'] } };
+const website = { '@type': 'WebSite', '@id': `${URL_SITE}/#site`, name: INFO.name, url: `${URL_SITE}/`, inLanguage: 'en', publisher: { '@id': person['@id'] } };
 const gallery = { '@type': 'ImageGallery', name: PAGES.index.title, url: `${URL_SITE}${PAGES.index.url}`, author: { '@id': person['@id'] },
   image: photos.map((p) => ({ '@type': 'ImageObject', contentUrl: URL_SITE + p.src, name: p.alt, width: p.width, height: p.height,
     creator: { '@id': person['@id'] }, creditText: INFO.name, copyrightNotice: `© ${INFO.name}` })) };
@@ -68,7 +69,7 @@ const page = (view) => {
   vm.runInContext(`(()=>{${app}\n})()`, ctx);
   const graph = { '@context': 'https://schema.org', '@graph': view === 'index' ? [person, website, gallery] : [person, website] };
   return `<!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -78,7 +79,7 @@ const page = (view) => {
 <meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${INFO.name}">
-<meta property="og:locale" content="fr_FR">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${URL_SITE}${url}">
