@@ -11,7 +11,7 @@ const INFO = { name: 'Charlie Andreota', social: '@charlieant', instagram: 'http
 const PAGES = {
   cover: { url: '/', title: 'Charlie Andreota, photographe argentique à Paris',
     description: 'Charlie Andreota, photographe argentique à Paris. Portraits et images de mode sur pellicule.' },
-  index: { url: '/photographies', title: 'Portraits et mode à l\'argentique, Charlie Andreota',
+  index: { url: '/photography', title: 'Portraits et mode à l\'argentique, Charlie Andreota',
     description: 'Portraits et images de mode photographiés sur pellicule, à Paris et à Marseille.' },
 };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -99,14 +99,14 @@ const page = (view) => {
 `;
 };
 await writeFile('dist/index.html', page('cover'));
-await mkdir('dist/photographies');
-await writeFile('dist/photographies/index.html', page('index'));
+await mkdir('dist/photography');
+await writeFile('dist/photography/index.html', page('index'));
 
 const images = photos.map((p) => `<image:image><image:loc>${URL_SITE}${p.src}</image:loc></image:image>`).join('');
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 <url><loc>${URL_SITE}/</loc></url>
-<url><loc>${URL_SITE}/photographies</loc>${images}</url>
+<url><loc>${URL_SITE}/photography</loc>${images}</url>
 </urlset>
 `);
 await writeFile('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${URL_SITE}/sitemap.xml\n`);

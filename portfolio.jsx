@@ -26,7 +26,7 @@ const AUTOPLAY_MS = 700;
 
 /* Photos, descriptions et page demandée : fournies par build.mjs. */
 const SITE = globalThis.SITE;
-const PATHS = { cover: '/', index: '/photographies' };
+const PATHS = { cover: '/', index: '/photography' };
 const viewFromUrl = () => (location.pathname.startsWith(PATHS.index) ? 'index' : 'cover');
 const imgProps = (p) => ({ src: p.src, alt: p.alt });
 
