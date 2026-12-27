@@ -1,0 +1,12 @@
+{
+  "name": "portfolio-website",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "NODE_ENV=production node build.mjs" },
+  "dependencies": {
+    "@babel/standalone": "7.29.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "sharp": "^0.34.0"
+  }
+}

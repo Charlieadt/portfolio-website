@@ -1,8 +1,17 @@
 {
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "trailingSlash": false,
   "redirects": [
     { "source": "/ines", "destination": "/Ines-Hadjhacene-Charlie-Andreota.pdf", "permanent": false }
   ],
   "headers": [
-    { "source": "/Ines-Hadjhacene-Charlie-Andreota.pdf", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] }
+    { "source": "/Ines-Hadjhacene-Charlie-Andreota.pdf", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] },
+    { "source": "/Giles.pdf", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] },
+    { "source": "/admin.html", "headers": [ { "key": "X-Robots-Tag", "value": "noindex" } ] },
+    { "source": "/(img|part3)/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=2592000" } ] },
+    { "source": "/fonts/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=31536000" } ] }
   ]
 }

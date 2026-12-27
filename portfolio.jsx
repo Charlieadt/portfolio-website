@@ -6,19 +6,9 @@
      Instagram link (left) and the studio email (right).
    • Index (Evan-style): every photograph in a responsive grid;
      click any frame for the lightbox.
-   Photographs are user-droppable <image-slot>s; the name, captions
-   and footer lines are inline-editable and persist to localStorage.
+   build.mjs prépare les données (SITE) et écrit le HTML à l'avance.
    ============================================================ */
 const { useState, useEffect, useLayoutEffect, useRef, useCallback } = React;
-
-/* ---- persistence helpers ---------------------------------- */
-const LS = {
-  get(k, fallback) {
-    try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); }
-    catch { return fallback; }
-  },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-};
 
 /* ============================================================
    La liste des photos vit dans  photos.json  — gérée depuis
@@ -34,37 +24,20 @@ function shuffle(arr) {
 }
 const AUTOPLAY_MS = 700;
 
-/* ---- inline-editable text --------------------------------- */
-function Editable({ value, onCommit, placeholder, style, as = 'span', ...rest }) {
-  const ref = useRef(null);
-  const Tag = as;
-  const commit = () => onCommit(ref.current ? ref.current.textContent.trim() : '');
-  return (
-    <Tag
-      ref={ref}
-      contentEditable
-      suppressContentEditableWarning
-      spellCheck={false}
-      onBlur={commit}
-      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
-      data-placeholder={placeholder}
-      className={value ? '' : 'is-empty'}
-      style={{ outline: 'none', cursor: 'text', ...style }}
-      {...rest}
-    >
-      {value}
-    </Tag>
-  );
-}
+/* Photos, descriptions et page demandée : fournies par build.mjs. */
+const SITE = globalThis.SITE;
+const PATHS = { cover: '/', index: '/photographies' };
+const viewFromUrl = () => (location.pathname.startsWith(PATHS.index) ? 'index' : 'cover');
+const imgProps = (p) => ({ src: p.src, srcSet: p.srcSet, alt: '' });
 
 /* ---- wordmark: centred at the very top -------------------- */
 const wordStyle = {
   position: 'fixed', top: 'var(--frame-y)', left: 0, right: 0, zIndex: 50,
   display: 'flex', justifyContent: 'center', pointerEvents: 'none',
 };
-function Wordmark({ name, onName, go }) {
+function Wordmark({ go }) {
   return (
-    <div style={wordStyle}>
+    <h1 style={{ ...wordStyle, margin: 0, fontSize: 'inherit', fontWeight: 'inherit' }}>
       <button
         type="button"
         onClick={() => go('cover')}
@@ -75,10 +48,9 @@ function Wordmark({ name, onName, go }) {
           letterSpacing: 'var(--track-wide)', textTransform: 'uppercase', whiteSpace: 'nowrap',
         }}
       >
-        <Editable value={name} onCommit={onName} placeholder="Your name"
-          onClick={(e) => e.stopPropagation()} />
+        <span>{SITE.name}</span>
       </button>
-    </div>
+    </h1>
   );
 }
 
@@ -89,14 +61,12 @@ const footStyle = {
   padding: '0 var(--frame-x)',
   fontSize: 'var(--text-sm)', color: 'var(--text-strong)',
 };
-function Footer({ info, setInfo }) {
+function Footer() {
   return (
     <div style={footStyle}>
-      <Editable value={info.social} placeholder="Instagram"
-        style={{ textDecoration: 'underline', textUnderlineOffset: '3px' }}
-        onCommit={(t) => setInfo({ ...info, social: t })} />
-      <Editable value={info.email} placeholder="studio@email.com"
-        onCommit={(t) => setInfo({ ...info, email: t })} />
+      <a href={SITE.instagram} rel="me"
+        style={{ textDecoration: 'underline', textUnderlineOffset: '3px' }}>{SITE.social}</a>
+      <a href={'mailto:' + SITE.email}>{SITE.email}</a>
     </div>
   );
 }
@@ -125,12 +95,13 @@ function Cover({ ids, index, setIndex, onOpen }) {
 
   return (
     <div style={coverStyles.wrap}>
-      <div style={coverStyles.box} onClick={onOpen}>
-        {ids.map((src, i) => (
+      <a href={PATHS.index} className="plain" style={{ ...coverStyles.box, display: 'block' }}
+        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(); }}>
+        {ids.map((p, i) => (
           <img
-            key={src}
-            src={src}
-            alt=""
+            key={p.src}
+            {...imgProps(p)}
+            sizes={p.fitSizes}
             draggable={false}
             style={{
               position: 'absolute', inset: 0,
@@ -141,7 +112,7 @@ function Cover({ ids, index, setIndex, onOpen }) {
             }}
           />
         ))}
-      </div>
+      </a>
     </div>
   );
 }
@@ -159,14 +130,14 @@ const indexStyles = {
   cap: { fontStyle: 'italic', fontSize: 'var(--text-sm)', color: 'var(--text-body)',
     letterSpacing: 'var(--track-normal)' },
 };
-function IndexGrid({ ids, captions, setCaption, openAt }) {
+function IndexGrid({ ids, openAt }) {
   return (
     <div style={indexStyles.page}>
       <div style={indexStyles.grid}>
         {ids.map((id, i) => (
-          <figure key={id} style={{ ...indexStyles.fig, marginTop: (STAGGER[i % STAGGER.length]) + 'px' }}>
+          <figure key={id.src} style={{ ...indexStyles.fig, marginTop: (STAGGER[i % STAGGER.length]) + 'px' }}>
             <div style={indexStyles.frame} onClick={(e) => openAt(i, e.currentTarget.firstChild.getBoundingClientRect())}>
-              <img data-lb-idx={i} src={id} alt="" draggable={false} loading="lazy" decoding="async" fetchPriority={i < 4 ? 'high' : 'low'} style={indexStyles.img} />
+              <img data-lb-idx={i} {...imgProps(id)} sizes="(max-width: 860px) 88vw, (max-width: 1300px) 42vw, 28vw" width={id.width} height={id.height} draggable={false} loading="lazy" decoding="async" fetchPriority={i < 4 ? 'high' : 'low'} style={indexStyles.img} />
             </div>
           </figure>
         ))}
@@ -272,7 +243,7 @@ function Lightbox({ ids, index, setIndex, onClose, origin }) {
   return (
     <>
       <div style={{ ...lbStyles.scrim, opacity: closing ? 0 : 1 }}></div>
-      <img ref={imgRef} src={ids[index]} alt="" draggable={false}
+      <img ref={imgRef} {...imgProps(ids[index])} sizes={ids[index].fitSizes} draggable={false}
         onLoad={(e) => { const n = e.target; if (n.naturalHeight) setAspect(n.naturalWidth / n.naturalHeight); }}
         style={{ position: 'fixed', zIndex: 101, left: t.x, top: t.y, width: t.w, height: t.h,
           objectFit: 'contain', transformOrigin: 'top left', display: 'block',
@@ -294,25 +265,16 @@ function Lightbox({ ids, index, setIndex, onClose, origin }) {
 
 /* ---- app -------------------------------------------------- */
 function App() {
-  const [photos, setPhotos] = useState(null);          // shuffled once loaded
-  useEffect(() => {
-    fetch('photos.json?v=' + Date.now())
-      .then((r) => r.json())
-      .then((list) => setPhotos(shuffle(list)))
-      .catch(() => setPhotos([]));
-  }, []);
-  const [view, setView] = useState('cover');           // cover | index
+  const [photos] = useState(() => (SITE.prerender ? SITE.photos : shuffle(SITE.photos)));
+  const [view, setView] = useState(SITE.view);         // cover | index
   const [coverIndex, setCoverIndex] = useState(0);
   const [lb, setLb] = useState({ open: false, i: 0, rect: null });
-  const [name, setName] = useState(() => LS.get('charlie.name', 'Charlie Andreota'));
-  const [captions, setCaptions] = useState(() => LS.get('charlie.captions', []));
-  const [info, setInfo] = useState(() => LS.get('charlie.info', {
-    email: 'hello@charlieandreota.com', social: '@charlieant',
-  }));
-
-  useEffect(() => LS.set('charlie.name', name), [name]);
-  useEffect(() => LS.set('charlie.captions', captions), [captions]);
-  useEffect(() => LS.set('charlie.info', info), [info]);
+  /* bouton Précédent du navigateur */
+  useEffect(() => {
+    const onPop = () => { setLb({ open: false, i: 0, rect: null }); setView(viewFromUrl()); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   /* Preload + decode every photograph up front so cover swaps appear
      instantly instead of painting progressively top-to-bottom. */
@@ -323,31 +285,30 @@ function App() {
       if (stop || i >= photos.length) return;
       const im = new Image(); im.decoding = 'async';
       im.onload = im.onerror = () => { i++; next(); };
-      im.src = photos[i];
+      im.sizes = photos[i].fitSizes; im.srcset = photos[i].srcSet; im.src = photos[i].src;
     };
     next();
     return () => { stop = true; };
   }, [photos]);
 
-  const setCaption = (i, t) => setCaptions((c) => { const n = c.slice(); n[i] = t; return n; });
-  const go = (v) => { setLb({ open: false, i: 0, rect: null }); setView(v); };
+  const go = (v) => { setLb({ open: false, i: 0, rect: null }); setView(v);
+    if (location.pathname !== PATHS[v]) { history.pushState(null, '', PATHS[v]); window.scrollTo(0, 0); } };
 
-  if (!photos) return null;
   const PHOTO_IDS = photos;
   return (
     <>
-      <Wordmark name={name} onName={setName} go={go} />
+      <Wordmark go={go} />
       {view === 'cover' && (
         <Cover ids={PHOTO_IDS} index={coverIndex} setIndex={setCoverIndex}
           onOpen={() => go('index')} />
       )}
       {view === 'index' && (
-        <IndexGrid ids={PHOTO_IDS} captions={captions} setCaption={setCaption}
+        <IndexGrid ids={PHOTO_IDS}
           openAt={(i, rect) => setLb({ open: true, i, rect })} />
       )}
-      <Footer info={info} setInfo={setInfo} />
+      <Footer />
       {lb.open && (
-        <Lightbox ids={PHOTO_IDS} captions={captions} index={lb.i}
+        <Lightbox ids={PHOTO_IDS} index={lb.i}
           setIndex={(updater) => setLb((s) => ({ ...s, i: typeof updater === 'function' ? updater(s.i) : updater }))}
           origin={lb.rect}
           onClose={() => setLb({ open: false, i: 0, rect: null })} />
@@ -356,4 +317,5 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+if (SITE.prerender) globalThis.App = App;
+else ReactDOM.flushSync(() => ReactDOM.createRoot(document.getElementById('root')).render(<App />));
